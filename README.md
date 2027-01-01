@@ -39,6 +39,27 @@ So this data can't tell whether unemployment has an effect. The code is in `src/
 
 Under the Federal Reserve's 2026 severely adverse scenario, the model gives $14.3 billion of PPNR over nine quarters, Q1 2026 to Q1 2028. "No change" gives $22.3 billion. The Fed's own result for PNC is $19.7 billion ([2026 results](https://www.federalreserve.gov/publications/files/2026-dfast-results-20260624.pdf), Table A.22). The Fed models 23 pieces of PPNR separately and adds operational-risk losses, so this is a rough comparison, not a validation.
 
+## Second model: correlation matrix and Lasso
+
+The 2023 team project chose its variables with a correlation matrix and Lasso. This rebuild uses both for a second model, chosen on data up to Q4 2022 only and then given the same test.
+
+![Correlation of quarterly changes in the Fed's 28 variables](reports/correlation.png)
+
+- **Correlation:** 13 of the 378 pairs are above 0.8, so one regression on all 28 variables could not tell them apart. The highest among my three drivers is 0.49.
+- **Lasso:** it keeps 2 of the 28 variables: the unemployment rate and Japan's real GDP growth. The penalty comes from five checks in time order, never from a random split.
+- **Stability:** without Q2 and Q3 2020, it keeps none.
+
+| Forecast, Q1 2023 to Q4 2025 | RMSE | MAE | Bias |
+| --- | --- | --- | --- |
+| My three drivers | 462 | 345 | -240 |
+| Lasso | 403 | 301 | -250 |
+| No change since Q4 2022 | 378 | 284 | -182 |
+| 2022 average | 352 | 275 | 119 |
+
+This table has 12 quarters, not 15, because the Fed's history stops at Q4 2025.
+
+**What it shows:** Letting the data choose the variables doesn't change the answer. Lasso does better than my three drivers (403 against 462), but it loses to both simple forecasts (378 and 352). Its choice also rests on two COVID quarters, so it isn't proof that unemployment or Japan's GDP drives PNC's revenue.
+
 ## Data
 
 - **PNC:** FR Y-9C filings (RSSD ID 1069778), 67 quarters from Q1 2010 to Q3 2026, from the [FFIEC](https://www.ffiec.gov/npw/FinancialReport/FinancialDataDownload).
@@ -70,6 +91,7 @@ Under the Federal Reserve's 2026 severely adverse scenario, the model gives $14.
 | `src/check_2020.py` | Fits it again with PNC's own figure for Q2 2020 |
 | `src/evaluate.py` | Runs the 15-quarter test and draws the chart |
 | `src/stress.py` | Runs the Fed's scenario through the model |
+| `src/lasso.py` | Lets Lasso choose from the Fed's 28 variables, then runs the same test |
 | `tests/test_ppnr.py` | Four checks: the year-to-date step, Q4 2023 against a hand calculation, no look-ahead, and the forecast against the fitted coefficients |
 
 ## Run it
@@ -81,3 +103,5 @@ The small files in `data/processed` are included, so the model, the test and the
     python src/model.py && python src/check_2020.py && python src/evaluate.py && pytest -q
 
 `src/load.py` and `src/macro.py` rebuild those files. They need the 67 filings in `data/raw/y9c`, and the FRED and Federal Reserve files in `data/raw/macro`. `src/stress.py` needs the two Federal Reserve files.
+
+`src/lasso.py` needs the Fed's two history files, domestic and international.
